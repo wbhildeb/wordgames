@@ -16,7 +16,6 @@ type CLI struct {
 	originalList        fixedlengthword.List
 	originalFrequencies analyzer.CharacterFrequency
 	currentList         fixedlengthword.FilterableList
-	analyzer            analyzer.WordAnalyzer
 	filterCommands      []string
 }
 
@@ -29,14 +28,12 @@ func NewCLI() *CLI {
 
 	fmt.Printf("Loaded %d words of length %d\n", words.Count(), words.Length())
 
-	analyzer := analyzer.NewBasicAnalyzer()
 	originalFreqs := analyzer.CharacterFrequencyByIndex(words)
 
 	return &CLI{
 		originalList:        words,
 		originalFrequencies: originalFreqs,
 		currentList:         fixedlengthword.NewFilterableList(words),
-		analyzer:            analyzer,
 		filterCommands:      []string{},
 	}
 }
@@ -94,7 +91,7 @@ func (c *CLI) listWords(limit int) {
 }
 
 func (c *CLI) showFrequency() {
-	frequencies := c.analyzer.CharacterFrequencyByIndex(c.currentList)
+	frequencies := analyzer.CharacterFrequencyByIndex(c.currentList)
 
 	if len(frequencies) == 0 {
 		fmt.Println("No frequency data available")
@@ -179,7 +176,7 @@ func (c *CLI) reset() {
 }
 
 func (c *CLI) applyUncommonFilter() {
-	filtered := c.analyzer.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
+	filtered := analyzer.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
 
 	c.currentList = fixedlengthword.NewFilterableList(filtered)
 	c.filterCommands = append(c.filterCommands, "uncommon")

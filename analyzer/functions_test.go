@@ -9,8 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
-	analyzerInstance := analyzer.NewBasicAnalyzer()
+func TestCharacterFrequencyByIndex(t *testing.T) {
 
 	t.Run("EmptyWordList", func(t *testing.T) {
 		_, err := fixedlengthword.NewSimpleList([]string{})
@@ -21,7 +20,7 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 
 		filterable := fixedlengthword.NewFilterableList(words)
 		filtered := filterable.FilterByCharacterAtIndex('x', 0)
-		freq := analyzerInstance.CharacterFrequencyByIndex(filtered)
+		freq := analyzer.CharacterFrequencyByIndex(filtered)
 		assert.Empty(t, freq, "Expected empty frequency for empty filtered list")
 
 		_ = words
@@ -31,7 +30,7 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
 		require.NoError(t, err)
 
-		freq := analyzerInstance.CharacterFrequencyByIndex(words)
+		freq := analyzer.CharacterFrequencyByIndex(words)
 
 		assert.Len(t, freq, 5, "Expected frequency matrix with 5 positions")
 
@@ -55,7 +54,7 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps"})
 		require.NoError(t, err)
 
-		freq := analyzerInstance.CharacterFrequencyByIndex(words)
+		freq := analyzer.CharacterFrequencyByIndex(words)
 
 		hIndex := int('h' - 'a')
 		assert.Equal(t, 2, freq[0][hIndex], "Expected 'h' at position 0 to have frequency 2")
@@ -71,7 +70,7 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"Hello", "WORLD", "hElPs"})
 		require.NoError(t, err)
 
-		freq := analyzerInstance.CharacterFrequencyByIndex(words)
+		freq := analyzer.CharacterFrequencyByIndex(words)
 
 		hIndex := int('h' - 'a')
 		assert.Equal(t, 2, freq[0][hIndex], "Expected 'h' at position 0 to have frequency 2 (case insensitive)")
@@ -83,7 +82,7 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 
 		filterable := fixedlengthword.NewFilterableList(words)
 		filtered := filterable.FilterByCharacterAtIndex('h', 0)
-		freq := analyzerInstance.CharacterFrequencyByIndex(filtered)
+		freq := analyzer.CharacterFrequencyByIndex(filtered)
 
 		assert.Len(t, freq, 5, "Expected frequency matrix with 5 positions")
 
@@ -95,15 +94,14 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 	})
 }
 
-func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
-	analyzerInstance := analyzer.NewBasicAnalyzer()
+func TestFilterByZeroFrequency(t *testing.T) {
 
 	t.Run("EmptyInputs", func(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
 		require.NoError(t, err)
 
 		emptyFreq := analyzer.CharacterFrequency{}
-		result := analyzerInstance.FilterByZeroFrequency(words, emptyFreq)
+		result := analyzer.FilterByZeroFrequency(words, emptyFreq)
 		assert.Equal(t, 0, result.Count(), "Expected empty result for empty frequency grid")
 
 		_, err = fixedlengthword.NewSimpleList([]string{})
@@ -114,8 +112,8 @@ func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"abc", "def", "aec"})
 		require.NoError(t, err)
 
-		freq := analyzerInstance.CharacterFrequencyByIndex(words)
-		result := analyzerInstance.FilterByZeroFrequency(words, freq)
+		freq := analyzer.CharacterFrequencyByIndex(words)
+		result := analyzer.FilterByZeroFrequency(words, freq)
 
 		assert.Equal(t, 0, result.Count(), "Expected no words when all character-positions have non-zero frequency")
 	})
@@ -127,9 +125,9 @@ func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
 		referenceWords, err := fixedlengthword.NewSimpleList([]string{"abc", "def"})
 		require.NoError(t, err)
 
-		referenceFreq := analyzerInstance.CharacterFrequencyByIndex(referenceWords)
+		referenceFreq := analyzer.CharacterFrequencyByIndex(referenceWords)
 
-		result := analyzerInstance.FilterByZeroFrequency(words, referenceFreq)
+		result := analyzer.FilterByZeroFrequency(words, referenceFreq)
 
 		assert.Equal(t, 1, result.Count(), "Expected one word with zero-frequency character-positions")
 		assert.Equal(t, "xyz", result.Get(0), "Expected 'xyz' to be filtered as it has characters not in reference")
@@ -142,9 +140,9 @@ func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
 		referenceWords, err := fixedlengthword.NewSimpleList([]string{"hello", "helps"})
 		require.NoError(t, err)
 
-		referenceFreq := analyzerInstance.CharacterFrequencyByIndex(referenceWords)
+		referenceFreq := analyzer.CharacterFrequencyByIndex(referenceWords)
 
-		result := analyzerInstance.FilterByZeroFrequency(words, referenceFreq)
+		result := analyzer.FilterByZeroFrequency(words, referenceFreq)
 
 		assert.Equal(t, 2, result.Count(), "Expected words with character-positions not in reference")
 
@@ -166,7 +164,7 @@ func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
 			{1, 2, 3},
 		}
 
-		result := analyzerInstance.FilterByZeroFrequency(words, invalidFreq)
+		result := analyzer.FilterByZeroFrequency(words, invalidFreq)
 		assert.Equal(t, 0, result.Count(), "Expected empty result for mismatched dimensions")
 	})
 }
