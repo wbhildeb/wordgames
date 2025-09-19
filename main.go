@@ -13,10 +13,11 @@ import (
 )
 
 type CLI struct {
-	originalList   fixedlengthword.List
-	currentList    fixedlengthword.FilterableList
-	analyzer       analyzer.WordAnalyzer
-	filterCommands []string
+	originalList        fixedlengthword.List
+	originalFrequencies analyzer.CharacterFrequency
+	currentList         fixedlengthword.FilterableList
+	analyzer            analyzer.WordAnalyzer
+	filterCommands      []string
 }
 
 func NewCLI() *CLI {
@@ -28,11 +29,15 @@ func NewCLI() *CLI {
 
 	fmt.Printf("Loaded %d words of length %d\n", words.Count(), words.Length())
 
+	analyzer := analyzer.NewBasicAnalyzer()
+	originalFreqs := analyzer.CharacterFrequencyByIndex(words)
+
 	return &CLI{
-		originalList:   words,
-		currentList:    fixedlengthword.NewFilterableList(words),
-		analyzer:       analyzer.NewBasicAnalyzer(),
-		filterCommands: []string{},
+		originalList:        words,
+		originalFrequencies: originalFreqs,
+		currentList:         fixedlengthword.NewFilterableList(words),
+		analyzer:            analyzer,
+		filterCommands:      []string{},
 	}
 }
 
@@ -40,6 +45,7 @@ func (c *CLI) printHelp() {
 	fmt.Println("\nAvailable commands:")
 	fmt.Println("  filter <char><pos>  - Filter by character at position (e.g., 'filter a0', 'filter s4')")
 	fmt.Println("  filter <pos><char>  - Filter by position then character (e.g., 'filter 0a', 'filter 4s')")
+	fmt.Println("  uncommon            - Filter to words with character-positions not found in original dataset")
 	fmt.Println("  list [n]            - List current words, optionally limit to n words")
 	fmt.Println("  freq                - Show character frequency grid for current list")
 	fmt.Println("  reset               - Reset to original word list")
@@ -172,6 +178,16 @@ func (c *CLI) reset() {
 	fmt.Printf("Word count: %d\n", c.currentList.Count())
 }
 
+func (c *CLI) applyUncommonFilter() {
+	filtered := c.analyzer.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
+
+	c.currentList = fixedlengthword.NewFilterableList(filtered)
+	c.filterCommands = append(c.filterCommands, "uncommon")
+
+	fmt.Printf("Applied uncommon filter: words with character-positions not in original dataset\n")
+	fmt.Printf("Remaining words: %d\n", c.currentList.Count())
+}
+
 func (c *CLI) run() {
 	fmt.Println("Interactive Word Filter CLI")
 	fmt.Println("Type 'help' for available commands")
@@ -225,6 +241,9 @@ func (c *CLI) run() {
 			} else {
 				c.applyFilter(char, pos)
 			}
+
+		case "uncommon", "zero":
+			c.applyUncommonFilter()
 
 		default:
 			fmt.Printf("Unknown command: %s. Type 'help' for available commands.\n", command)

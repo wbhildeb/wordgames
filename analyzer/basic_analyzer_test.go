@@ -94,3 +94,79 @@ func TestBasicAnalyzer_CharacterFrequencyByIndex(t *testing.T) {
 		assert.Equal(t, 2, freq[1][eIndex], "Expected 'e' at position 1 to have frequency 2 in filtered list")
 	})
 }
+
+func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
+	analyzerInstance := analyzer.NewBasicAnalyzer()
+
+	t.Run("EmptyInputs", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		emptyFreq := analyzer.CharacterFrequency{}
+		result := analyzerInstance.FilterByZeroFrequency(words, emptyFreq)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for empty frequency grid")
+
+		_, err = fixedlengthword.NewSimpleList([]string{})
+		require.Error(t, err, "Expected error for empty word list")
+	})
+
+	t.Run("NoZeroFrequencies", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"abc", "def"})
+		require.NoError(t, err)
+
+		freq := analyzerInstance.CharacterFrequencyByIndex(words)
+		result := analyzerInstance.FilterByZeroFrequency(words, freq)
+
+		assert.Equal(t, 0, result.Count(), "Expected no words when all character-positions have non-zero frequency")
+	})
+
+	t.Run("WithZeroFrequencies", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"abc", "def", "xyz"})
+		require.NoError(t, err)
+
+		referenceWords, err := fixedlengthword.NewSimpleList([]string{"abc", "def"})
+		require.NoError(t, err)
+
+		referenceFreq := analyzerInstance.CharacterFrequencyByIndex(referenceWords)
+
+		result := analyzerInstance.FilterByZeroFrequency(words, referenceFreq)
+
+		assert.Equal(t, 1, result.Count(), "Expected one word with zero-frequency character-positions")
+		assert.Equal(t, "xyz", result.Get(0), "Expected 'xyz' to be filtered as it has characters not in reference")
+	})
+
+	t.Run("PartialMatch", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "zebra"})
+		require.NoError(t, err)
+
+		referenceWords, err := fixedlengthword.NewSimpleList([]string{"hello", "helps"})
+		require.NoError(t, err)
+
+		referenceFreq := analyzerInstance.CharacterFrequencyByIndex(referenceWords)
+
+		result := analyzerInstance.FilterByZeroFrequency(words, referenceFreq)
+
+		assert.Equal(t, 2, result.Count(), "Expected words with character-positions not in reference")
+
+		resultWords := make([]string, result.Count())
+		for i := 0; i < result.Count(); i++ {
+			resultWords[i] = result.Get(i)
+		}
+
+		assert.Contains(t, resultWords, "world")
+		assert.Contains(t, resultWords, "zebra")
+		assert.NotContains(t, resultWords, "hello")
+	})
+
+	t.Run("InvalidDimensions", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		invalidFreq := analyzer.CharacterFrequency{
+			{1, 2, 3},
+		}
+
+		result := analyzerInstance.FilterByZeroFrequency(words, invalidFreq)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for mismatched dimensions")
+	})
+}

@@ -27,3 +27,7 @@ func (fl *filteredList) Count() int {
 func (fl *filteredList) Length() int {
 	return fl.underlying.Length()
 }
+
+func NewFilteredList(underlying List, indices []int) List {
+	return newFilteredList(underlying, indices)
+}
