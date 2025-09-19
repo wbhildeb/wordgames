@@ -8,13 +8,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"wordgames/analyzer"
 	"wordgames/fixedlengthword"
 )
 
 type CLI struct {
 	originalList        fixedlengthword.List
-	originalFrequencies analyzer.CharacterFrequency
+	originalFrequencies fixedlengthword.CharacterFrequency
 	currentList         fixedlengthword.FilterableList
 	filterCommands      []string
 }
@@ -28,7 +27,7 @@ func NewCLI() *CLI {
 
 	fmt.Printf("Loaded %d words of length %d\n", words.Count(), words.Length())
 
-	originalFreqs := analyzer.CharacterFrequencyByIndex(words)
+	originalFreqs := fixedlengthword.CharacterFrequencyByIndex(words)
 
 	return &CLI{
 		originalList:        words,
@@ -91,7 +90,7 @@ func (c *CLI) listWords(limit int) {
 }
 
 func (c *CLI) showFrequency() {
-	frequencies := analyzer.CharacterFrequencyByIndex(c.currentList)
+	frequencies := fixedlengthword.CharacterFrequencyByIndex(c.currentList)
 
 	if len(frequencies) == 0 {
 		fmt.Println("No frequency data available")
@@ -176,7 +175,7 @@ func (c *CLI) reset() {
 }
 
 func (c *CLI) applyUncommonFilter() {
-	filtered := analyzer.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
+	filtered := fixedlengthword.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
 
 	c.currentList = fixedlengthword.NewFilterableList(filtered)
 	c.filterCommands = append(c.filterCommands, "uncommon")

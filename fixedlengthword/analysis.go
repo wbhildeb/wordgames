@@ -1,8 +1,10 @@
-package analyzer
+package fixedlengthword
 
-import "wordgames/fixedlengthword"
+const AlphabetSize = 26
 
-func CharacterFrequencyByIndex(words fixedlengthword.List) CharacterFrequency {
+type CharacterFrequency [][]int
+
+func CharacterFrequencyByIndex(words List) CharacterFrequency {
 	if words.Count() == 0 {
 		return CharacterFrequency{}
 	}
@@ -29,14 +31,14 @@ func CharacterFrequencyByIndex(words fixedlengthword.List) CharacterFrequency {
 	return frequency
 }
 
-func FilterByZeroFrequency(words fixedlengthword.List, frequencies CharacterFrequency) fixedlengthword.List {
+func FilterByZeroFrequency(words List, frequencies CharacterFrequency) List {
 	if words.Count() == 0 || len(frequencies) == 0 {
-		return fixedlengthword.NewFilteredList(words, []int{})
+		return NewFilteredList(words, []int{})
 	}
 
 	wordLength := words.Length()
 	if wordLength != len(frequencies) {
-		return fixedlengthword.NewFilteredList(words, []int{})
+		return NewFilteredList(words, []int{})
 	}
 
 	var matchingIndices []int
@@ -66,5 +68,5 @@ func FilterByZeroFrequency(words fixedlengthword.List, frequencies CharacterFreq
 		}
 	}
 
-	return fixedlengthword.NewFilteredList(words, matchingIndices)
+	return NewFilteredList(words, matchingIndices)
 }
