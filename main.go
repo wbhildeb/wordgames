@@ -5,17 +5,17 @@ import (
 	"log"
 	"strconv"
 	"wordgames/analyzer"
-	"wordgames/wordlist"
+	"wordgames/fixedlengthword"
 )
 
 func main() {
 	fmt.Println("Loading Wordle word list...")
-	words, err := wordlist.LoadFromFile("data/wordle_words.txt")
+	words, err := fixedlengthword.LoadFromFile("data/wordle_words.txt")
 	if err != nil {
 		log.Fatalf("Failed to load word list: %v", err)
 	}
 
-	fmt.Printf("Loaded %d words of length %d\n\n", words.Count(), words.WordLength())
+	fmt.Printf("Loaded %d words of length %d\n\n", words.Count(), words.Length())
 
 	fmt.Println("Running character frequency analysis...")
 	wordAnalyzer := analyzer.NewBasicAnalyzer()

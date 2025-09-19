@@ -1,7 +1,7 @@
 package analyzer
 
-import "wordgames/wordlist"
+import "wordgames/fixedlengthword"
 
 type WordAnalyzer interface {
-	CharacterFrequencyByIndex(words *wordlist.WordList) CharacterFrequency
+	CharacterFrequencyByIndex(words fixedlengthword.List) CharacterFrequency
 }

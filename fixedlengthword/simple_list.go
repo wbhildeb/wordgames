@@ -1,4 +1,4 @@
-package wordlist
+package fixedlengthword
 
 import (
 	"bufio"
@@ -8,14 +8,14 @@ import (
 	"strings"
 )
 
-type WordList struct {
-	words      []string
-	wordLength int
+type SimpleList struct {
+	words  []string
+	length int
 }
 
 var alphaOnlyRegex = regexp.MustCompile(`^[a-zA-Z]+$`)
 
-func NewWordList(words []string) (*WordList, error) {
+func NewSimpleList(words []string) (*SimpleList, error) {
 	if len(words) == 0 {
 		return nil, fmt.Errorf("word list cannot be empty")
 	}
@@ -44,27 +44,28 @@ func NewWordList(words []string) (*WordList, error) {
 		normalizedWords[i] = normalizedWord
 	}
 
-	return &WordList{
-		words:      normalizedWords,
-		wordLength: wordLength,
+	return &SimpleList{
+		words:  normalizedWords,
+		length: wordLength,
 	}, nil
 }
 
-func (wl *WordList) Words() []string {
-	result := make([]string, len(wl.words))
-	copy(result, wl.words)
-	return result
+func (sl *SimpleList) Get(index int) string {
+	if index < 0 || index >= len(sl.words) {
+		return ""
+	}
+	return sl.words[index]
 }
 
-func (wl *WordList) WordLength() int {
-	return wl.wordLength
+func (sl *SimpleList) Count() int {
+	return len(sl.words)
 }
 
-func (wl *WordList) Count() int {
-	return len(wl.words)
+func (sl *SimpleList) Length() int {
+	return sl.length
 }
 
-func LoadFromFile(filename string) (*WordList, error) {
+func LoadFromFile(filename string) (List, error) {
 	file, err := os.Open(filename)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open file %s: %w", filename, err)
@@ -85,5 +86,5 @@ func LoadFromFile(filename string) (*WordList, error) {
 		return nil, fmt.Errorf("error reading file %s: %w", filename, err)
 	}
 
-	return NewWordList(words)
+	return NewSimpleList(words)
 }

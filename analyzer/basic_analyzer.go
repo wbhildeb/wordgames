@@ -1,6 +1,6 @@
 package analyzer
 
-import "wordgames/wordlist"
+import "wordgames/fixedlengthword"
 
 type BasicAnalyzer struct{}
 
@@ -8,20 +8,20 @@ func NewBasicAnalyzer() *BasicAnalyzer {
 	return &BasicAnalyzer{}
 }
 
-func (ba *BasicAnalyzer) CharacterFrequencyByIndex(words *wordlist.WordList) CharacterFrequency {
+func (ba *BasicAnalyzer) CharacterFrequencyByIndex(words fixedlengthword.List) CharacterFrequency {
 	if words.Count() == 0 {
 		return CharacterFrequency{}
 	}
 
-	wordLength := words.WordLength()
+	wordLength := words.Length()
 	frequency := make(CharacterFrequency, wordLength)
 
 	for i := range frequency {
 		frequency[i] = make([]int, AlphabetSize)
 	}
 
-	wordSlice := words.Words()
-	for _, word := range wordSlice {
+	for i := 0; i < words.Count(); i++ {
+		word := words.Get(i)
 		for pos, char := range word {
 			if pos < wordLength {
 				charIndex := int(char - 'a')
