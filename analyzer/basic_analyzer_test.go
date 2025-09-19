@@ -111,7 +111,7 @@ func TestBasicAnalyzer_FilterByZeroFrequency(t *testing.T) {
 	})
 
 	t.Run("NoZeroFrequencies", func(t *testing.T) {
-		words, err := fixedlengthword.NewSimpleList([]string{"abc", "def"})
+		words, err := fixedlengthword.NewSimpleList([]string{"abc", "def", "aec"})
 		require.NoError(t, err)
 
 		freq := analyzerInstance.CharacterFrequencyByIndex(words)
