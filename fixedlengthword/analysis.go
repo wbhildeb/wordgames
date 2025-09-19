@@ -1,5 +1,7 @@
 package fixedlengthword
 
+import "strings"
+
 const AlphabetSize = 26
 
 type CharacterFrequency [][]int
@@ -69,4 +71,46 @@ func FilterByZeroFrequency(words List, frequencies CharacterFrequency) List {
 	}
 
 	return NewFilteredList(words, matchingIndices)
+}
+
+func FilterByCharacterPosition(words List, char rune, position int) List {
+	if words.Count() == 0 {
+		return NewFilteredList(words, []int{})
+	}
+
+	wordLength := words.Length()
+	if position < 0 || position >= wordLength {
+		return NewFilteredList(words, []int{})
+	}
+
+	// Convert character to lowercase for case-insensitive matching
+	char = rune(strings.ToLower(string(char))[0])
+
+	var matchingIndices []int
+
+	for i := 0; i < words.Count(); i++ {
+		word := words.Get(i)
+		if position < len(word) {
+			wordChar := rune(strings.ToLower(string(word[position]))[0])
+			if wordChar == char {
+				matchingIndices = append(matchingIndices, i)
+			}
+		}
+	}
+
+	return NewFilteredList(words, matchingIndices)
+}
+
+func FilterByCharacterPositionWithIndex(words List, char rune, position int, index *CharacterPositionIndex) List {
+	if words.Count() == 0 || index == nil {
+		return NewFilteredList(words, []int{})
+	}
+
+	wordLength := words.Length()
+	if position < 0 || position >= wordLength {
+		return NewFilteredList(words, []int{})
+	}
+
+	indices := index.FindByCharacterAtPosition(char, position)
+	return NewFilteredList(words, indices)
 }

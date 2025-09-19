@@ -94,15 +94,13 @@ func TestCharacterPositionIndex(t *testing.T) {
 	})
 }
 
-func TestFilterableList(t *testing.T) {
+func TestFilterByCharacterPositionIntegration(t *testing.T) {
 	t.Run("SingleFilter", func(t *testing.T) {
 		words := []string{"hello", "world", "helps", "tests"}
 		list, err := fixedlengthword.NewSimpleList(words)
 		require.NoError(t, err)
 
-		filterable := fixedlengthword.NewFilterableList(list)
-
-		filtered := filterable.FilterByCharacterAtIndex('h', 0)
+		filtered := fixedlengthword.FilterByCharacterPosition(list, 'h', 0)
 		assert.Equal(t, 2, filtered.Count())
 		assert.Equal(t, 5, filtered.Length())
 
@@ -115,19 +113,18 @@ func TestFilterableList(t *testing.T) {
 		list, err := fixedlengthword.NewSimpleList(words)
 		require.NoError(t, err)
 
-		filterable := fixedlengthword.NewFilterableList(list)
-
-		filtered := filterable.FilterByCharacterAtIndex('h', 0).FilterByCharacterAtIndex('e', 1)
-		assert.Equal(t, 2, filtered.Count())
-
-		assert.Equal(t, "hello", filtered.Get(0))
-		assert.Equal(t, "helps", filtered.Get(1))
-
-		filtered2 := filtered.FilterByCharacterAtIndex('l', 2)
+		filtered := fixedlengthword.FilterByCharacterPosition(list, 'h', 0)
+		filtered2 := fixedlengthword.FilterByCharacterPosition(filtered, 'e', 1)
 		assert.Equal(t, 2, filtered2.Count())
 
 		assert.Equal(t, "hello", filtered2.Get(0))
 		assert.Equal(t, "helps", filtered2.Get(1))
+
+		filtered3 := fixedlengthword.FilterByCharacterPosition(filtered2, 'l', 2)
+		assert.Equal(t, 2, filtered3.Count())
+
+		assert.Equal(t, "hello", filtered3.Get(0))
+		assert.Equal(t, "helps", filtered3.Get(1))
 	})
 
 	t.Run("EmptyResult", func(t *testing.T) {
@@ -135,9 +132,7 @@ func TestFilterableList(t *testing.T) {
 		list, err := fixedlengthword.NewSimpleList(words)
 		require.NoError(t, err)
 
-		filterable := fixedlengthword.NewFilterableList(list)
-
-		filtered := filterable.FilterByCharacterAtIndex('z', 0)
+		filtered := fixedlengthword.FilterByCharacterPosition(list, 'z', 0)
 		assert.Equal(t, 0, filtered.Count())
 		assert.Equal(t, "", filtered.Get(0))
 	})

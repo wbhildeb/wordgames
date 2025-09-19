@@ -14,7 +14,7 @@ import (
 type CLI struct {
 	originalList        fixedlengthword.List
 	originalFrequencies fixedlengthword.CharacterFrequency
-	currentList         fixedlengthword.FilterableList
+	currentList         fixedlengthword.List
 	filterCommands      []string
 }
 
@@ -32,7 +32,7 @@ func NewCLI() *CLI {
 	return &CLI{
 		originalList:        words,
 		originalFrequencies: originalFreqs,
-		currentList:         fixedlengthword.NewFilterableList(words),
+		currentList:         words,
 		filterCommands:      []string{},
 	}
 }
@@ -159,7 +159,7 @@ func (c *CLI) parseFilter(input string) (rune, int, error) {
 }
 
 func (c *CLI) applyFilter(char rune, pos int) {
-	c.currentList = c.currentList.FilterByCharacterAtIndex(char, pos)
+	c.currentList = fixedlengthword.FilterByCharacterPosition(c.currentList, char, pos)
 	filterDesc := fmt.Sprintf("%c@%d", char, pos)
 	c.filterCommands = append(c.filterCommands, filterDesc)
 
@@ -168,16 +168,14 @@ func (c *CLI) applyFilter(char rune, pos int) {
 }
 
 func (c *CLI) reset() {
-	c.currentList = fixedlengthword.NewFilterableList(c.originalList)
+	c.currentList = c.originalList
 	c.filterCommands = []string{}
 	fmt.Println("Reset to original word list")
 	fmt.Printf("Word count: %d\n", c.currentList.Count())
 }
 
 func (c *CLI) applyUncommonFilter() {
-	filtered := fixedlengthword.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
-
-	c.currentList = fixedlengthword.NewFilterableList(filtered)
+	c.currentList = fixedlengthword.FilterByZeroFrequency(c.currentList, c.originalFrequencies)
 	c.filterCommands = append(c.filterCommands, "uncommon")
 
 	fmt.Printf("Applied uncommon filter: words with character-positions not in original dataset\n")

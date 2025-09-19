@@ -17,8 +17,7 @@ func TestCharacterFrequencyByIndex(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
 		require.NoError(t, err)
 
-		filterable := fixedlengthword.NewFilterableList(words)
-		filtered := filterable.FilterByCharacterAtIndex('x', 0)
+		filtered := fixedlengthword.FilterByCharacterPosition(words, 'x', 0)
 		freq := fixedlengthword.CharacterFrequencyByIndex(filtered)
 		assert.Empty(t, freq, "Expected empty frequency for empty filtered list")
 
@@ -79,8 +78,7 @@ func TestCharacterFrequencyByIndex(t *testing.T) {
 		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps", "tests"})
 		require.NoError(t, err)
 
-		filterable := fixedlengthword.NewFilterableList(words)
-		filtered := filterable.FilterByCharacterAtIndex('h', 0)
+		filtered := fixedlengthword.FilterByCharacterPosition(words, 'h', 0)
 		freq := fixedlengthword.CharacterFrequencyByIndex(filtered)
 
 		assert.Len(t, freq, 5, "Expected frequency matrix with 5 positions")
@@ -165,5 +163,118 @@ func TestFilterByZeroFrequency(t *testing.T) {
 
 		result := fixedlengthword.FilterByZeroFrequency(words, invalidFreq)
 		assert.Equal(t, 0, result.Count(), "Expected empty result for mismatched dimensions")
+	})
+}
+
+func TestFilterByCharacterPosition(t *testing.T) {
+	t.Run("EmptyWordList", func(t *testing.T) {
+		_, err := fixedlengthword.NewSimpleList([]string{})
+		require.Error(t, err, "Expected error for empty word list")
+
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPosition(words, 'x', 0)
+		assert.Equal(t, 0, result.Count(), "Expected empty result when no words match")
+	})
+
+	t.Run("SingleMatchingWord", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPosition(words, 'h', 0)
+		assert.Equal(t, 2, result.Count(), "Expected 2 words starting with 'h'")
+		assert.Equal(t, "hello", result.Get(0))
+		assert.Equal(t, "helps", result.Get(1))
+	})
+
+	t.Run("CaseInsensitive", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"Hello", "WORLD", "hElPs"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPosition(words, 'h', 0)
+		assert.Equal(t, 2, result.Count(), "Expected 2 words starting with 'h' (case insensitive)")
+		assert.Equal(t, "hello", result.Get(0))
+		assert.Equal(t, "helps", result.Get(1))
+	})
+
+	t.Run("InvalidPosition", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPosition(words, 'h', -1)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for negative position")
+
+		result = fixedlengthword.FilterByCharacterPosition(words, 'h', 5)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for position beyond word length")
+	})
+
+	t.Run("MiddlePosition", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps", "tests"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPosition(words, 'l', 2)
+		assert.Equal(t, 2, result.Count(), "Expected 2 words with 'l' at position 2")
+		assert.Equal(t, "hello", result.Get(0))
+		assert.Equal(t, "helps", result.Get(1))
+	})
+}
+
+func TestFilterByCharacterPositionWithIndex(t *testing.T) {
+	t.Run("EmptyWordList", func(t *testing.T) {
+		_, err := fixedlengthword.NewSimpleList([]string{})
+		require.Error(t, err, "Expected error for empty word list")
+
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		index := fixedlengthword.NewCharacterPositionIndex(words)
+		result := fixedlengthword.FilterByCharacterPositionWithIndex(words, 'x', 0, index)
+		assert.Equal(t, 0, result.Count(), "Expected empty result when no words match")
+	})
+
+	t.Run("WithIndex", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps", "tests"})
+		require.NoError(t, err)
+
+		index := fixedlengthword.NewCharacterPositionIndex(words)
+		result := fixedlengthword.FilterByCharacterPositionWithIndex(words, 'h', 0, index)
+		assert.Equal(t, 2, result.Count(), "Expected 2 words starting with 'h'")
+		assert.Equal(t, "hello", result.Get(0))
+		assert.Equal(t, "helps", result.Get(1))
+	})
+
+	t.Run("NilIndex", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		result := fixedlengthword.FilterByCharacterPositionWithIndex(words, 'h', 0, nil)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for nil index")
+	})
+
+	t.Run("InvalidPosition", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello"})
+		require.NoError(t, err)
+
+		index := fixedlengthword.NewCharacterPositionIndex(words)
+		result := fixedlengthword.FilterByCharacterPositionWithIndex(words, 'h', -1, index)
+		assert.Equal(t, 0, result.Count(), "Expected empty result for negative position")
+	})
+
+	t.Run("CompareWithBasicFilter", func(t *testing.T) {
+		words, err := fixedlengthword.NewSimpleList([]string{"hello", "world", "helps", "tests", "wells"})
+		require.NoError(t, err)
+
+		// Test that both methods give the same results
+		basicResult := fixedlengthword.FilterByCharacterPosition(words, 'l', 2)
+
+		index := fixedlengthword.NewCharacterPositionIndex(words)
+		indexResult := fixedlengthword.FilterByCharacterPositionWithIndex(words, 'l', 2, index)
+
+		assert.Equal(t, basicResult.Count(), indexResult.Count(), "Both methods should return same count")
+
+		for i := 0; i < basicResult.Count(); i++ {
+			assert.Equal(t, basicResult.Get(i), indexResult.Get(i), "Both methods should return same words in same order")
+		}
 	})
 }
