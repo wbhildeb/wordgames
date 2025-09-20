@@ -129,13 +129,13 @@ func (c *CLI) handleFilter(input string) error {
 		return nil
 	} else {
 		// filter <wordlist> by <char> at <index> as <varname>
-		if len(parts) != 7 || parts[4] != "at" || parts[6] != "as" {
+		if len(parts) != 8 || parts[4] != "at" || parts[6] != "as" {
 			return fmt.Errorf("invalid character filter syntax. Use: filter <wordlist> by <char> at <index> as <varname>")
 		}
 
 		charStr := parts[3]
 		indexStr := parts[5]
-		newVarName := parts[6]
+		newVarName := parts[7]
 
 		if len(charStr) != 1 {
 			return fmt.Errorf("character must be a single letter")
