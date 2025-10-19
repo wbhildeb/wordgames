@@ -116,25 +116,54 @@ filtered, err := fixedlengthword.FilterCollectionByCharacterPosition(
 )
 ```
 
-### Filter by Zero Frequency (Uncommon Characters)
+### Filter by Common Position Count
 
-Find words containing characters that don't appear at specific positions in a frequency grid. Useful for finding words with uncommon letter patterns:
+Filter words based on how many character positions have non-zero frequency in a reference grid. A "common position" is one where the character at that position appears in the frequency grid (frequency > 0).
 
-```go
-// Create frequency grid from known words
-freq := fixedlengthword.CharacterFrequencyFromCollection(knownWords)
+#### Exactly N Common Positions
 
-// Find words with uncommon character positions
-uncommon, err := fixedlengthword.FilterCollectionByZeroFrequency(collection, freq)
-```
-
-### Filter by Non-Zero Frequency (Common Characters)
-
-Find words where all character positions appear in the frequency grid:
+Find words with exactly N positions matching the frequency grid:
 
 ```go
-common, err := fixedlengthword.FilterCollectionByNonZeroFrequency(collection, freq)
+// Create frequency grid from reference words
+freq := fixedlengthword.CharacterFrequencyFromCollection(referenceWords)
+
+// Find words with exactly 5 common positions (all positions match)
+allCommon, err := fixedlengthword.FilterWithExactlyNCommonPositions(collection, freq, 5)
+
+// Find words with exactly 3 common positions
+partialMatch, err := fixedlengthword.FilterWithExactlyNCommonPositions(collection, freq, 3)
 ```
+
+#### At Least N Common Positions
+
+Find words with N or more common positions:
+
+```go
+// Find words with at least 4 common positions
+mostly, err := fixedlengthword.FilterWithAtLeastNCommonPositions(collection, freq, 4)
+
+// Find words with at least 1 common position (nearly all words)
+atLeastOne, err := fixedlengthword.FilterWithAtLeastNCommonPositions(collection, freq, 1)
+```
+
+#### At Most N Common Positions
+
+Find words with N or fewer common positions:
+
+```go
+// Find words with at most 2 common positions (very different from reference)
+veryUncommon, err := fixedlengthword.FilterWithAtMostNCommonPositions(collection, freq, 2)
+
+// Find words with at most 4 common positions (at least 1 uncommon position)
+hasUncommon, err := fixedlengthword.FilterWithAtMostNCommonPositions(collection, freq, 4)
+```
+
+**Use Cases:**
+- `AtMost(wordLength-1)`: Words with at least one uncommon position (replaces old FilterByZeroFrequency)
+- `Exactly(wordLength)`: Words with all common positions (replaces old FilterByNonZeroFrequency)
+- `AtLeast(3)`: Words sharing at least 3 positions with your reference set
+- `Exactly(2)`: Words with exactly 2 matching positions for puzzle solving
 
 ## Character Frequency Analysis
 
@@ -221,9 +250,13 @@ func main() {
     // Analyze character frequencies
     freq := fixedlengthword.CharacterFrequencyFromCollection(&words)
 
-    // Find words with uncommon patterns
-    uncommon, _ := fixedlengthword.FilterCollectionByZeroFrequency(&words, freq)
+    // Find words with at least one uncommon pattern (at most 4 common positions for 5-letter words)
+    uncommon, _ := fixedlengthword.FilterWithAtMostNCommonPositions(&words, freq, 4)
     fmt.Printf("Words with uncommon patterns: %d\n", uncommon.Count())
+
+    // Find words with exactly 3 common positions
+    partial, _ := fixedlengthword.FilterWithExactlyNCommonPositions(&words, freq, 3)
+    fmt.Printf("Words with 3 matching positions: %d\n", partial.Count())
 
     // Combine collections
     combined, _ := fixedlengthword.Union(hWords, uncommon)

@@ -38,12 +38,30 @@ func FilterCollectionByCharacterPosition(collection *WordCollection, char rune, 
 	}, nil
 }
 
-// FilterCollectionByZeroFrequency filters a collection to include only words
-// that contain at least one character at a position where the frequency is zero
-// in the provided frequency grid. This is useful for finding words with uncommon
-// character patterns. Returns an error if the collection is nil or if the
-// frequency grid length doesn't match the word length.
-func FilterCollectionByZeroFrequency(collection *WordCollection, frequencies CharacterFrequency) (*WordCollection, error) {
+// countCommonPositions counts how many character positions in a word have non-zero
+// frequency in the provided frequency grid.
+func countCommonPositions(word string, frequencies CharacterFrequency) int {
+	count := 0
+	for pos, char := range word {
+		if pos >= len(frequencies) {
+			break
+		}
+
+		charIndex := int(char - 'a')
+		if charIndex >= 0 && charIndex < AlphabetSize {
+			if charIndex < len(frequencies[pos]) && frequencies[pos][charIndex] > 0 {
+				count++
+			}
+		}
+	}
+	return count
+}
+
+// FilterWithExactlyNCommonPositions filters a collection to include only words
+// that have exactly N character positions with non-zero frequency in the provided
+// frequency grid. Returns an error if the collection is nil, if the frequency grid
+// length doesn't match the word length, or if n is negative or exceeds word length.
+func FilterWithExactlyNCommonPositions(collection *WordCollection, frequencies CharacterFrequency, n int) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
 	}
@@ -60,29 +78,17 @@ func FilterCollectionByZeroFrequency(collection *WordCollection, frequencies Cha
 		return nil, fmt.Errorf("frequency grid length %d does not match word length %d", len(frequencies), wordLength)
 	}
 
+	if n < 0 || n > wordLength {
+		return nil, fmt.Errorf("n must be between 0 and %d, got %d", wordLength, n)
+	}
+
 	var matchingIndices []int
 
 	for _, dictIndex := range collection.indices {
 		word := collection.dict.Get(dictIndex)
-		hasZeroFreq := false
+		commonCount := countCommonPositions(word, frequencies)
 
-		for pos, char := range word {
-			if pos >= wordLength {
-				break
-			}
-
-			charIndex := int(char - 'a')
-			if charIndex >= 0 && charIndex < AlphabetSize {
-				if pos < len(frequencies) && charIndex < len(frequencies[pos]) {
-					if frequencies[pos][charIndex] == 0 {
-						hasZeroFreq = true
-						break
-					}
-				}
-			}
-		}
-
-		if hasZeroFreq {
+		if commonCount == n {
 			matchingIndices = append(matchingIndices, dictIndex)
 		}
 	}
@@ -93,12 +99,11 @@ func FilterCollectionByZeroFrequency(collection *WordCollection, frequencies Cha
 	}, nil
 }
 
-// FilterCollectionByNonZeroFrequency filters a collection to include only words
-// where all characters appear at positions with non-zero frequency in the provided
-// frequency grid. This is useful for finding words with common character patterns.
-// Returns an error if the collection is nil or if the frequency grid length
-// doesn't match the word length.
-func FilterCollectionByNonZeroFrequency(collection *WordCollection, frequencies CharacterFrequency) (*WordCollection, error) {
+// FilterWithAtLeastNCommonPositions filters a collection to include only words
+// that have at least N character positions with non-zero frequency in the provided
+// frequency grid. Returns an error if the collection is nil, if the frequency grid
+// length doesn't match the word length, or if n is negative or exceeds word length.
+func FilterWithAtLeastNCommonPositions(collection *WordCollection, frequencies CharacterFrequency, n int) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
 	}
@@ -115,29 +120,59 @@ func FilterCollectionByNonZeroFrequency(collection *WordCollection, frequencies 
 		return nil, fmt.Errorf("frequency grid length %d does not match word length %d", len(frequencies), wordLength)
 	}
 
+	if n < 0 || n > wordLength {
+		return nil, fmt.Errorf("n must be between 0 and %d, got %d", wordLength, n)
+	}
+
 	var matchingIndices []int
 
 	for _, dictIndex := range collection.indices {
 		word := collection.dict.Get(dictIndex)
-		hasZeroFreq := false
+		commonCount := countCommonPositions(word, frequencies)
 
-		for pos, char := range word {
-			if pos >= wordLength {
-				break
-			}
-
-			charIndex := int(char - 'a')
-			if charIndex >= 0 && charIndex < AlphabetSize {
-				if pos < len(frequencies) && charIndex < len(frequencies[pos]) {
-					if frequencies[pos][charIndex] == 0 {
-						hasZeroFreq = true
-						break
-					}
-				}
-			}
+		if commonCount >= n {
+			matchingIndices = append(matchingIndices, dictIndex)
 		}
+	}
 
-		if !hasZeroFreq {
+	return &WordCollection{
+		dict:    collection.dict,
+		indices: matchingIndices,
+	}, nil
+}
+
+// FilterWithAtMostNCommonPositions filters a collection to include only words
+// that have at most N character positions with non-zero frequency in the provided
+// frequency grid. Returns an error if the collection is nil, if the frequency grid
+// length doesn't match the word length, or if n is negative or exceeds word length.
+func FilterWithAtMostNCommonPositions(collection *WordCollection, frequencies CharacterFrequency, n int) (*WordCollection, error) {
+	if collection == nil {
+		return nil, fmt.Errorf("collection cannot be nil")
+	}
+
+	if collection.Count() == 0 || len(frequencies) == 0 {
+		return &WordCollection{
+			dict:    collection.dict,
+			indices: []int{},
+		}, nil
+	}
+
+	wordLength := collection.Length()
+	if wordLength != len(frequencies) {
+		return nil, fmt.Errorf("frequency grid length %d does not match word length %d", len(frequencies), wordLength)
+	}
+
+	if n < 0 || n > wordLength {
+		return nil, fmt.Errorf("n must be between 0 and %d, got %d", wordLength, n)
+	}
+
+	var matchingIndices []int
+
+	for _, dictIndex := range collection.indices {
+		word := collection.dict.Get(dictIndex)
+		commonCount := countCommonPositions(word, frequencies)
+
+		if commonCount <= n {
 			matchingIndices = append(matchingIndices, dictIndex)
 		}
 	}

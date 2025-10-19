@@ -36,34 +36,39 @@ func NewCLI() *CLI {
 func (c *CLI) printHelp() {
 	fmt.Println("\nAvailable commands:")
 	fmt.Println("  Loading:")
-	fmt.Println("    load <filepath> into <varname>                        - Load word list from file")
+	fmt.Println("    load <filepath> into <varname>                           - Load word list from file")
 	fmt.Println("\n  Filtering:")
-	fmt.Println("    filter <wordlist> by <char> at <index> as <varname>  - Filter by character at position")
-	fmt.Println("    filter <wordlist> by uncommon <freqgrid> as <varname> - Filter by uncommon character positions")
+	fmt.Println("    filter <wordlist> by <char> at <index> as <varname>     - Filter by character at position")
+	fmt.Println("    filter <wordlist> by exactly <n> common <freqgrid> as <varname>  - Words with exactly N common positions")
+	fmt.Println("    filter <wordlist> by atleast <n> common <freqgrid> as <varname>  - Words with at least N common positions")
+	fmt.Println("    filter <wordlist> by atmost <n> common <freqgrid> as <varname>   - Words with at most N common positions")
 	fmt.Println("\n  Set Operations:")
-	fmt.Println("    union <coll1> <coll2> as <varname>                    - Union of two collections")
-	fmt.Println("    intersect <coll1> <coll2> as <varname>                - Intersection of two collections")
-	fmt.Println("    diff <coll1> <coll2> as <varname>                     - Difference (coll1 - coll2)")
+	fmt.Println("    union <coll1> <coll2> as <varname>                       - Union of two collections")
+	fmt.Println("    intersect <coll1> <coll2> as <varname>                   - Intersection of two collections")
+	fmt.Println("    diff <coll1> <coll2> as <varname>                        - Difference (coll1 - coll2)")
 	fmt.Println("\n  Word Operations:")
-	fmt.Println("    add <word> to <collection> as <varname>               - Add word to collection")
-	fmt.Println("    remove <word> from <collection> as <varname>          - Remove word from collection")
+	fmt.Println("    add <word> to <collection> as <varname>                  - Add word to collection")
+	fmt.Println("    remove <word> from <collection> as <varname>             - Remove word from collection")
 	fmt.Println("\n  Creation:")
-	fmt.Println("    empty from <collection> as <varname>                  - Create empty collection from same dictionary")
-	fmt.Println("    emptyfreq <length> as <varname>                       - Create empty frequency grid")
-	fmt.Println("    freq <wordlist> as <varname>                          - Create frequency grid from collection")
+	fmt.Println("    empty from <collection> as <varname>                     - Create empty collection from same dictionary")
+	fmt.Println("    emptyfreq <length> as <varname>                          - Create empty frequency grid")
+	fmt.Println("    freq <wordlist> as <varname>                             - Create frequency grid from collection")
 	fmt.Println("\n  Display:")
-	fmt.Println("    show <varname>                                        - Display word list or frequency grid")
-	fmt.Println("    vars                                                  - List all variables")
+	fmt.Println("    show <varname>                                           - Display word list or frequency grid")
+	fmt.Println("    vars                                                     - List all variables")
 	fmt.Println("\n  Other:")
-	fmt.Println("    help                                                  - Show this help")
-	fmt.Println("    exit                                                  - Exit the program")
+	fmt.Println("    help                                                     - Show this help")
+	fmt.Println("    exit                                                     - Exit the program")
 	fmt.Println("\nExamples:")
 	fmt.Println("  load words.txt into mywords")
 	fmt.Println("  filter wordle by h at 0 as hwords")
+	fmt.Println("  freq wordle as wordlefreq")
+	fmt.Println("  filter wordle by exactly 5 common wordlefreq as allcommon")
+	fmt.Println("  filter wordle by atleast 3 common wordlefreq as mostly")
+	fmt.Println("  filter wordle by atmost 4 common wordlefreq as hasuncommon")
 	fmt.Println("  union hwords wordle as combined")
 	fmt.Println("  add hello to hwords as newhwords")
 	fmt.Println("  empty from wordle as mycollection")
-	fmt.Println("  freq wordle as wordlefreq")
 	fmt.Println("  emptyfreq 5 as myfreq")
 	fmt.Println("  show hwords")
 }
@@ -106,7 +111,7 @@ func (c *CLI) handleLoad(input string) error {
 }
 
 // Command: filter <wordlist> by <char> at <index> as <varname>
-// Command: filter <wordlist> by uncommon <freqgrid> as <varname>
+// Command: filter <wordlist> by {exactly|atleast|atmost} <n> common <freqgrid> as <varname>
 func (c *CLI) handleFilter(input string) error {
 	parts := strings.Fields(input)
 	if len(parts) < 6 {
@@ -123,17 +128,25 @@ func (c *CLI) handleFilter(input string) error {
 		return fmt.Errorf("collection '%s' does not exist", collectionName)
 	}
 
-	if parts[3] == "uncommon" {
-		// filter <wordlist> by uncommon <freqgrid> as <varname>
-		if len(parts) != 7 || parts[5] != "as" {
-			return fmt.Errorf("invalid uncommon filter syntax. Use: filter <wordlist> by uncommon <freqgrid> as <varname>")
+	// Check for N-based common position filtering
+	if parts[3] == "exactly" || parts[3] == "atleast" || parts[3] == "atmost" {
+		// filter <wordlist> by {exactly|atleast|atmost} <n> common <freqgrid> as <varname>
+		if len(parts) != 9 || parts[5] != "common" || parts[7] != "as" {
+			return fmt.Errorf("invalid common filter syntax. Use: filter <wordlist> by {exactly|atleast|atmost} <n> common <freqgrid> as <varname>")
 		}
 
-		freqgridName := parts[4]
-		newVarName := parts[6]
+		comparison := parts[3]
+		nStr := parts[4]
+		freqgridName := parts[6]
+		newVarName := parts[8]
 
 		if !isValidVarName(newVarName) {
 			return fmt.Errorf("invalid variable name: %s", newVarName)
+		}
+
+		n, err := strconv.Atoi(nStr)
+		if err != nil {
+			return fmt.Errorf("invalid n value: %s", nStr)
 		}
 
 		freqgrid, exists := c.freqGrids[freqgridName]
@@ -141,14 +154,23 @@ func (c *CLI) handleFilter(input string) error {
 			return fmt.Errorf("frequency grid '%s' does not exist", freqgridName)
 		}
 
-		filtered, err := fixedlengthword.FilterCollectionByZeroFrequency(collection, freqgrid)
+		var filtered *fixedlengthword.WordCollection
+		switch comparison {
+		case "exactly":
+			filtered, err = fixedlengthword.FilterWithExactlyNCommonPositions(collection, freqgrid, n)
+		case "atleast":
+			filtered, err = fixedlengthword.FilterWithAtLeastNCommonPositions(collection, freqgrid, n)
+		case "atmost":
+			filtered, err = fixedlengthword.FilterWithAtMostNCommonPositions(collection, freqgrid, n)
+		}
+
 		if err != nil {
 			return fmt.Errorf("filter failed: %v", err)
 		}
 
 		c.collections[newVarName] = filtered
-		fmt.Printf("Filtered '%s' by uncommon positions from '%s' → '%s' (%d words)\n",
-			collectionName, freqgridName, newVarName, filtered.Count())
+		fmt.Printf("Filtered '%s' by %s %d common positions from '%s' → '%s' (%d words)\n",
+			collectionName, comparison, n, freqgridName, newVarName, filtered.Count())
 		return nil
 	} else {
 		// filter <wordlist> by <char> at <index> as <varname>
