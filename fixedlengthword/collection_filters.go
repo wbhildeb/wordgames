@@ -5,6 +5,10 @@ import (
 	"strings"
 )
 
+// FilterCollectionByCharacterPosition filters a collection to include only words
+// that have the specified character at the given position.
+// The character is normalized to lowercase before filtering.
+// Returns an error if the collection is nil or if the position is out of range.
 func FilterCollectionByCharacterPosition(collection *WordCollection, char rune, position int) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
@@ -34,6 +38,11 @@ func FilterCollectionByCharacterPosition(collection *WordCollection, char rune, 
 	}, nil
 }
 
+// FilterCollectionByZeroFrequency filters a collection to include only words
+// that contain at least one character at a position where the frequency is zero
+// in the provided frequency grid. This is useful for finding words with uncommon
+// character patterns. Returns an error if the collection is nil or if the
+// frequency grid length doesn't match the word length.
 func FilterCollectionByZeroFrequency(collection *WordCollection, frequencies CharacterFrequency) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
@@ -84,6 +93,11 @@ func FilterCollectionByZeroFrequency(collection *WordCollection, frequencies Cha
 	}, nil
 }
 
+// FilterCollectionByNonZeroFrequency filters a collection to include only words
+// where all characters appear at positions with non-zero frequency in the provided
+// frequency grid. This is useful for finding words with common character patterns.
+// Returns an error if the collection is nil or if the frequency grid length
+// doesn't match the word length.
 func FilterCollectionByNonZeroFrequency(collection *WordCollection, frequencies CharacterFrequency) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")

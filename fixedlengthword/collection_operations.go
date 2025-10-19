@@ -15,6 +15,9 @@ func validateSameDictionary(a, b *WordCollection) error {
 	return nil
 }
 
+// Union returns a new collection containing all words from both collections.
+// Both collections must share the same dictionary. Duplicate words are included only once.
+// Returns an error if the collections are nil or use different dictionaries.
 func Union(a, b *WordCollection) (*WordCollection, error) {
 	if err := validateSameDictionary(a, b); err != nil {
 		return nil, err
@@ -43,6 +46,9 @@ func Union(a, b *WordCollection) (*WordCollection, error) {
 	}, nil
 }
 
+// Intersection returns a new collection containing only words that appear in both collections.
+// Both collections must share the same dictionary.
+// Returns an error if the collections are nil or use different dictionaries.
 func Intersection(a, b *WordCollection) (*WordCollection, error) {
 	if err := validateSameDictionary(a, b); err != nil {
 		return nil, err
@@ -66,6 +72,9 @@ func Intersection(a, b *WordCollection) (*WordCollection, error) {
 	}, nil
 }
 
+// Difference returns a new collection containing words from collection a that are not in collection b.
+// Both collections must share the same dictionary.
+// Returns an error if the collections are nil or use different dictionaries.
 func Difference(a, b *WordCollection) (*WordCollection, error) {
 	if err := validateSameDictionary(a, b); err != nil {
 		return nil, err
@@ -89,6 +98,11 @@ func Difference(a, b *WordCollection) (*WordCollection, error) {
 	}, nil
 }
 
+// AddWord returns a new collection with the specified word added.
+// The word must exist in the collection's dictionary. The word is normalized
+// (lowercased and trimmed) before adding. If the word is already in the collection,
+// a copy of the original collection is returned.
+// Returns an error if the collection is nil or if the word is not in the dictionary.
 func AddWord(collection *WordCollection, word string) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
@@ -119,6 +133,10 @@ func AddWord(collection *WordCollection, word string) (*WordCollection, error) {
 	}, nil
 }
 
+// RemoveWord returns a new collection with the specified word removed.
+// The word is normalized (lowercased and trimmed) before removal.
+// If the word is not in the collection, a copy of the original collection is returned.
+// Returns an error if the collection is nil.
 func RemoveWord(collection *WordCollection, word string) (*WordCollection, error) {
 	if collection == nil {
 		return nil, fmt.Errorf("collection cannot be nil")
